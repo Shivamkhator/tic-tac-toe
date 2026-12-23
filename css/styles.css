@@ -1,0 +1,242 @@
+/* Design tokens: colours switch between light and dark with the system setting. */
+:root {
+  --bg: #f4f5f7;
+  --fg: #1c1d21;
+  --muted: #62656e;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #d9dce2;
+  --x: #2563eb;      /* colour of X marks */
+  --o: #dc2626;      /* colour of O marks */
+  --accent: #2563eb;
+  --focus: #0a5cff;
+  --win: #dcfce7;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.05);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214;
+    --fg: #f1f2f4;
+    --muted: #a3a7b1;
+    --surface: #1b1d21;
+    --surface-2: #23262b;
+    --border: #33373e;
+    --x: #7aa7ff;
+    --o: #ff8a8a;
+    --accent: #7aa7ff;
+    --focus: #9cc4ff;
+    --win: #14351f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+/* Single centred column. Max width keeps the board a sensible size on large screens. */
+.app {
+  width: 100%;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.header {
+  text-align: center;
+}
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Scoreboard: three equal cards across the top. */
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  box-shadow: var(--shadow);
+  padding: 0.6rem 0.5rem;
+  text-align: center;
+}
+
+.card dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.card dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status line: fixed height so the layout does not jump when the message changes. */
+.status {
+  margin: 0;
+  min-height: 1.4rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* The board is a square. Rows and columns are each exactly one third of it, so a
+   tile's size never depends on what is drawn inside it. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--surface-2);
+  border-radius: 1rem;
+  padding: 0.6rem;
+  box-shadow: var(--shadow);
+}
+
+/* min-width/min-height: 0 stops the content (the X or O) from enlarging the tile.
+   overflow: hidden keeps any oversized glyph inside the tile. */
+.cell {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  font-size: min(9vw, 3.25rem);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cell:not(:disabled):hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+/* Colour the marks by their aria-label, which ends in ", X" or ", O". */
+.cell[aria-label$=", X"] {
+  color: var(--x);
+}
+
+.cell[aria-label$=", O"] {
+  color: var(--o);
+}
+
+/* Cells that are not clickable (filled, or the computer's turn) keep their look. */
+.cell:disabled {
+  cursor: default;
+}
+
+.cell.win {
+  background: var(--win);
+  border-color: var(--win);
+}
+
+/* Bottom section: difficulty above, buttons below. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+select,
+button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.9rem;
+  min-height: 2.6rem;
+  box-shadow: var(--shadow);
+}
+
+select {
+  min-width: 9rem;
+}
+
+button {
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+select:focus-visible,
+button:focus-visible,
+.cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell {
+    transition: none;
+  }
+}

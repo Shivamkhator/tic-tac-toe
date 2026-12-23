@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tic-Tac-Toe vs Computer</title>
+    <style>
+/* Design tokens: colours switch between light and dark with the system setting. */
+:root {
+  --bg: #f4f5f7;
+  --fg: #1c1d21;
+  --muted: #62656e;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #d9dce2;
+  --x: #2563eb;      /* colour of X marks */
+  --o: #dc2626;      /* colour of O marks */
+  --accent: #2563eb;
+  --focus: #0a5cff;
+  --win: #dcfce7;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.05);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214;
+    --fg: #f1f2f4;
+    --muted: #a3a7b1;
+    --surface: #1b1d21;
+    --surface-2: #23262b;
+    --border: #33373e;
+    --x: #7aa7ff;
+    --o: #ff8a8a;
+    --accent: #7aa7ff;
+    --focus: #9cc4ff;
+    --win: #14351f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+/* Single centred column. Max width keeps the board a sensible size on large screens. */
+.app {
+  width: 100%;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.header {
+  text-align: center;
+}
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Scoreboard: three equal cards across the top. */
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  box-shadow: var(--shadow);
+  padding: 0.6rem 0.5rem;
+  text-align: center;
+}
+
+.card dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.card dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status line: fixed height so the layout does not jump when the message changes. */
+.status {
+  margin: 0;
+  min-height: 1.4rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* The board is a square. Rows and columns are each exactly one third of it, so a
+   tile's size never depends on what is drawn inside it. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--surface-2);
+  border-radius: 1rem;
+  padding: 0.6rem;
+  box-shadow: var(--shadow);
+}
+
+/* min-width/min-height: 0 stops the content (the X or O) from enlarging the tile.
+   overflow: hidden keeps any oversized glyph inside the tile. */
+.cell {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  font-size: min(9vw, 3.25rem);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cell:not(:disabled):hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+/* Colour the marks by their aria-label, which ends in ", X" or ", O". */
+.cell[aria-label$=", X"] {
+  color: var(--x);
+}
+
+.cell[aria-label$=", O"] {
+  color: var(--o);
+}
+
+/* Cells that are not clickable (filled, or the computer's turn) keep their look. */
+.cell:disabled {
+  cursor: default;
+}
+
+.cell.win {
+  background: var(--win);
+  border-color: var(--win);
+}
+
+/* Bottom section: difficulty above, buttons below. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+select,
+button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.9rem;
+  min-height: 2.6rem;
+  box-shadow: var(--shadow);
+}
+
+select {
+  min-width: 9rem;
+}
+
+button {
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+select:focus-visible,
+button:focus-visible,
+.cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell {
+    transition: none;
+  }
+}
+
+</style>
+    
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <h1>Tic-Tac-Toe</h1>
+        <p class="subtitle">You against the computer</p>
+      </header>
+
+      <!-- Scoreboard sits at the top so the running totals are always visible. -->
+      <dl class="scoreboard" aria-label="Score">
+        <div class="card"><dt>You</dt><dd id="score-player">0</dd></div>
+        <div class="card"><dt>Computer</dt><dd id="score-computer">0</dd></div>
+        <div class="card"><dt>Draws</dt><dd id="score-draws">0</dd></div>
+      </dl>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <div id="board" class="board" role="group" aria-label="Game board"></div>
+
+      <!-- Difficulty and buttons sit at the bottom, below the board. -->
+      <section class="footer" aria-label="Settings and actions">
+        <div class="field">
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button id="new-game" type="button" class="primary">New game</button>
+          <button id="reset-score" type="button">Reset score</button>
+        </div>
+      </section>
+    </main>
+  <script>
+(()=>{var j=["X","O"],J=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];function H(){return Array(9).fill(null)}function p(e){for(let t of J){let[n,r,o]=t,c=e[n];if(c&&c===e[r]&&c===e[o])return{mark:c,line:[...t]}}return null}function V(e){return e.every((t)=>t!==null)&&p(e)===null}function h(e){let t=[];for(let n=0;n<e.length;n++)if(e[n]===null)t.push(n);return t}function a(e){if(e==="X")return"O";if(e==="O")return"X";throw Error(`Invalid mark: ${e}`)}function S(e="X"){if(!j.includes(e))throw Error(`Invalid starter: ${e}`);return{board:H(),current:e,status:"playing",winner:null,winningLine:null}}function T(e,t){if(e.status!=="playing")throw Error("Game is already over");if(!Number.isInteger(t)||t<0||t>8)throw Error(`Invalid cell index: ${t}`);if(e.board[t]!==null)throw Error(`Cell ${t} is occupied`);let n=[...e.board];n[t]=e.current;let r=p(n);if(r)return{board:n,current:e.current,status:"won",winner:r.mark,winningLine:r.line};if(V(n))return{board:n,current:e.current,status:"draw",winner:null,winningLine:null};return{board:n,current:a(e.current),status:"playing",winner:null,winningLine:null}}var q=["easy","medium","hard"],z=0.05;function A(e,t){return e[Math.floor(t()*e.length)]}function N(e,t,n){let r=[...e];return r[t]=n,r}var B=new Map;function D(e,t,n){let r=e.map((u)=>u??".").join("")+t+n;if(B.has(r))return B.get(r);let o,c=p(e),l=e.filter((u)=>u!==null).length;if(c)o=c.mark===n?10-l:l-10;else if(l===9)o=0;else{let u=h(e).map((s)=>D(N(e,s,t),a(t),n));o=t===n?Math.max(...u):Math.min(...u)}return B.set(r,o),o}function Q(e,t){let n=a(t);return h(e).map((r)=>({index:r,score:D(N(e,r,t),n,t)}))}function k(e,t){return h(e).find((n)=>p(N(e,n,t)))??null}function F(e,t,n,r=Math.random){if(t!=="X"&&t!=="O")throw Error(`Invalid aiMark: ${t}`);if(!q.includes(n))throw Error(`Unknown difficulty: ${n}`);if(p(e))throw Error("Game is already over");let o=h(e);if(o.length===0)throw Error("No moves available");if(n==="easy")return A(o,r);if(n==="medium"){let u=k(e,t);if(u!==null)return u;let s=k(e,a(t));if(s!==null)return s;return A(o,r)}let c=Q(e,t),l=Math.max(...c.map((u)=>u.score));if(r()<z){let u=c.filter((s)=>s.score<l);if(u.length>0)return A(u,r).index}return c.find((u)=>u.score===l).index}var Z={player:"player",computer:"computer",draw:"draws"};function G(e,t){let n=Z[t];if(!n)throw Error(`Unknown result: ${t}`);return{...e,[n]:e[n]+1}}var ee=["easy","medium","hard"];function E(){return{difficulty:"medium",score:{player:0,computer:0,draws:0}}}function te(e){if(!e||typeof e!=="object")return!1;return["player","computer","draws"].every((t)=>Number.isInteger(e[t])&&e[t]>=0)}function O(e){let t;try{t=e.getItem("tictactoe.prefs.v1")}catch{return E()}if(t===null||t===void 0)return E();let n;try{n=JSON.parse(t)}catch{return E()}if(!n||typeof n!=="object")return E();let r=E();return{difficulty:ee.includes(n.difficulty)?n.difficulty:r.difficulty,score:te(n.score)?n.score:r.score}}function v(e,t){try{return e.setItem("tictactoe.prefs.v1",JSON.stringify(t)),!0}catch{return!1}}var ne=["top left","top middle","top right","middle left","middle","middle right","bottom left","bottom middle","bottom right"];function U(e,t){let n=[];for(let r=0;r<9;r++){let o=document.createElement("button");o.type="button",o.className="cell",o.dataset.index=String(r),o.addEventListener("click",()=>t(r)),e.appendChild(o),n.push(o)}return n}function X(e,t,{humanTurn:n}){let r=t.status==="playing";e.forEach((o,c)=>{let l=t.board[c],u=Boolean(t.winningLine&&t.winningLine.includes(c));o.textContent=l??"",o.classList.toggle("win",u),o.disabled=!(r&&n&&l===null);let s=ne[c];o.setAttribute("aria-label",l?`${s}, ${l}`:`${s}, empty`)})}function Y(e){document.getElementById("score-player").textContent=String(e.player),document.getElementById("score-computer").textContent=String(e.computer),document.getElementById("score-draws").textContent=String(e.draws)}function x(e){document.getElementById("status").textContent=e}function R(e){document.getElementById("difficulty").value=e}var re=350,oe=2500,L=(()=>{try{return window.localStorage}catch{return{getItem:()=>null,setItem:()=>{}}}})(),d=O(L),f=d.score,_=!0,i=S("X"),g=0,I=!1,w=null,y=()=>_?"X":"O",C=()=>a(y()),ie=U(document.getElementById("board"),ue);function m(){let e=i.current===y();if(X(ie,i,{humanTurn:e}),Y(f),i.status==="won"){let t=i.winner===y()?"You win!":"The computer wins.";x(K(t))}else if(i.status==="draw")x(K("It's a draw."));else if(e)x(`Your turn (${y()}).`);else x("Computer is thinking...")}function K(e){return w!==null?`${e} Next game starts in 2.5 seconds.`:e}function P(){let e=i.status==="draw"?"draw":i.winner===y()?"player":"computer";f=G(f,e),v(L,{difficulty:d.difficulty,score:f}),M();let t=g;w=setTimeout(()=>{if(w=null,t!==g)return;W()},oe),m()}function M(){if(w!==null)clearTimeout(w),w=null}function b(){I=!0;let e=g;setTimeout(()=>{if(e!==g)return;let t=F(i.board,C(),d.difficulty);if(i=T(i,t),I=!1,i.status!=="playing")P();else m()},re)}function ue(e){if(I||i.status!=="playing"||i.current!==y())return;if(i=T(i,e),i.status!=="playing"){P();return}m(),b()}function W(){if(M(),g++,I=!1,_=!_,i=S("X"),m(),i.current===C())b()}function ce(){if(M(),g++,I=!1,i=S("X"),m(),i.current===C())b()}document.getElementById("new-game").addEventListener("click",W);document.getElementById("reset-score").addEventListener("click",()=>{f={player:0,computer:0,draws:0},v(L,{difficulty:d.difficulty,score:f}),m()});var le=document.getElementById("difficulty");R(d.difficulty);le.addEventListener("change",(e)=>{d.difficulty=e.target.value,v(L,{difficulty:d.difficulty,score:f}),ce()});m();})();
+
+</script>
+  </body>
+</html>
