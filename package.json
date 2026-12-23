@@ -1,0 +1,11 @@
+{
+  "name": "tictactoe-vs-computer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tic-Tac-Toe against a computer opponent with selectable difficulty",
+  "scripts": {
+    "build": "bun scripts/build.js",
+    "test": "bun test"
+  }
+}
